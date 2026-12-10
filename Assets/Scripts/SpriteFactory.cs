@@ -13,6 +13,7 @@ namespace LanternHollow
         public static Sprite CreateCircleSprite()
         {
             var texture = new Texture2D(Size, Size, TextureFormat.RGBA32, false);
+            texture.hideFlags = HideFlags.DontSave;
             var pixels = new Color[Size * Size];
             float radius = Size * 0.5f - 1f;
             Vector2 center = new Vector2(Size * 0.5f, Size * 0.5f);
@@ -35,6 +36,7 @@ namespace LanternHollow
         public static Sprite CreateSquareSprite()
         {
             var texture = new Texture2D(Size, Size, TextureFormat.RGBA32, false);
+            texture.hideFlags = HideFlags.DontSave;
             var pixels = new Color[Size * Size];
 
             for (int y = 0; y < Size; y++)

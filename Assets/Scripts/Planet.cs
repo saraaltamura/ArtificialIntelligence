@@ -26,7 +26,8 @@ namespace LanternHollow
 
             spriteRenderer.sprite = SpriteFactory.CreateCircleSprite();
             spriteRenderer.color = color;
-            spriteRenderer.sortingLayerName = "Planets";
+            spriteRenderer.sortingLayerName = "Default";
+            spriteRenderer.sortingOrder = 0;
 
             circleCollider.radius = radius;
             circleCollider.isTrigger = true;

@@ -22,6 +22,10 @@ namespace LanternHollow
         public const float PlanetRowY = 2.6f;
         public const float PlanetSpacing = 1f;
 
+        // Main camera framing (Y points up, objects at Z = 0).
+        public const float CameraPositionZ = -10f;
+        public const float OrthographicSize = 5f;
+
         // Win / lose messages.
         public const string WinMessage = "You Win!";
         public const string LoseMessage = "Game Over!";

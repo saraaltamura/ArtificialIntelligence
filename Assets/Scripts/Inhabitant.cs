@@ -25,7 +25,8 @@ namespace LanternHollow
 
             spriteRenderer.sprite = SpriteFactory.CreateSquareSprite();
             spriteRenderer.color = color;
-            spriteRenderer.sortingLayerName = "Inhabitants";
+            spriteRenderer.sortingLayerName = "Default";
+            spriteRenderer.sortingOrder = 1;
 
             boxCollider.isTrigger = true;
             boxCollider.size = new Vector2(Tuning.InhabitantHalfSize * 2f, Tuning.InhabitantHalfSize * 2f);

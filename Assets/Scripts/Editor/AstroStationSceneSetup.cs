@@ -41,6 +41,7 @@ namespace LanternHollow.Editor
 
             CreateSortingConfigAsset();
             RemovePip();
+            RemoveOldCamera();
             WireGameManager();
 
             Debug.Log("[Astro Station] Main scene setup complete. Press Play to test.");
@@ -83,6 +84,16 @@ namespace LanternHollow.Editor
             }
         }
 
+        private static void RemoveOldCamera()
+        {
+            var oldCam = GameObject.Find("Camera");
+            if (oldCam != null && !oldCam.activeInHierarchy)
+            {
+                Undo.DestroyObjectImmediate(oldCam);
+                Debug.Log("[Astro Station] Removed leftover disabled 'Camera' object.");
+            }
+        }
+
         private static void WireGameManager()
         {
             SortingConfig config = AssetDatabase.LoadAssetAtPath<SortingConfig>(ConfigAssetPath);
@@ -94,6 +105,11 @@ namespace LanternHollow.Editor
                 cam = go.AddComponent<Camera>();
                 cam.orthographic = true;
             }
+
+            // Frame the 2D playfield on the Main Camera.
+            cam.orthographic = true;
+            cam.transform.position = new Vector3(0f, 0f, Tuning.CameraPositionZ);
+            cam.orthographicSize = Tuning.OrthographicSize;
 
             AstroStationGame game = cam.GetComponent<AstroStationGame>();
             if (game == null)

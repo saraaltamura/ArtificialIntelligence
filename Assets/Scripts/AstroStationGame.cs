@@ -80,6 +80,11 @@ namespace LanternHollow
                 mainCamera = Camera.main;
             }
 
+            // Frame the 2D playfield: camera at Z = -10 looking at objects at Z = 0.
+            mainCamera.orthographic = true;
+            mainCamera.transform.position = new Vector3(0f, 0f, Tuning.CameraPositionZ);
+            mainCamera.orthographicSize = Tuning.OrthographicSize;
+
             lives = Tuning.StartingLives;
             currentIndex = 0;
             gameOver = false;
