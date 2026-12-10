@@ -20,8 +20,9 @@ namespace LanternHollow
         [SerializeField]
         private Text livesText;
 
-        [SerializeField]
-        private Text messageText;
+        // End-game panels (created in BuildUI, hidden until a terminal state).
+        private GameObject winPanel;
+        private GameObject losePanel;
 
         // Runtime state.
         private readonly List<Planet> planets = new List<Planet>();
@@ -105,7 +106,6 @@ namespace LanternHollow
             SpawnPlanets();
             SpawnInhabitant(currentIndex);
             UpdateLivesUI();
-            SetMessage(string.Empty);
         }
         private void Update()
         {
@@ -169,9 +169,9 @@ namespace LanternHollow
 
             if (currentIndex >= sortingConfig.Pairs.Count)
             {
-                // All inhabitants placed correctly.
-                SetMessage(Tuning.WinMessage);
+                // All inhabitants placed correctly: show full-screen win panel.
                 gameOver = true;
+                ShowEndPanel(true);
             }
             else
             {
@@ -186,9 +186,9 @@ namespace LanternHollow
 
             if (lives <= 0)
             {
-                SetMessage(Tuning.LoseMessage);
                 gameOver = true;
                 currentInhabitant.SetActive(false);
+                ShowEndPanel(false);
             }
             else
             {
@@ -221,15 +221,13 @@ namespace LanternHollow
 
         private void SpawnPlanets()
         {
-            float startX = -(Tuning.TotalPlanets - 1) * Tuning.PlanetSpacing * 0.5f;
-
             for (int i = 0; i < Tuning.TotalPlanets; i++)
             {
                 SortingConfig.ThemePair pair = sortingConfig.Pairs[i];
                 GameObject go = new GameObject($"Planet_{i}");
-                go.transform.position = new Vector3(startX + i * Tuning.PlanetSpacing, Tuning.PlanetRowY, 0f);
+                go.transform.position = new Vector3(Tuning.PlanetPositions[i].x, Tuning.PlanetPositions[i].y, 0f);
                 Planet planet = go.AddComponent<Planet>();
-                planet.Setup(pair.planetColor, Tuning.PlanetRadius);
+                planet.Setup(pair.planetColor, Tuning.PlanetRadii[i]);
                 planets.Add(planet);
             }
         }
@@ -251,12 +249,39 @@ namespace LanternHollow
         {
             Canvas canvas = FindOrCreateCanvas();
 
+            // Lives counter anchored in the top-right corner, always visible.
             livesText = CreateText(canvas.transform, "LivesText",
-                new Vector2(0f, 0.9f), new Vector2(0f, 1f), 24, Color.white,
-                Tuning.LivesLabelPrefix + lives);
+                new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-20f, -20f),
+                24, Color.white, Tuning.LivesLabelPrefix + lives);
 
-            messageText = CreateText(canvas.transform, "MessageText",
-                Vector2.zero, new Vector2(0.5f, 0.5f), 40, Color.yellow, string.Empty);
+            BuildEndPanel(canvas.transform, "WinPanel", Tuning.WinMessage, out winPanel);
+            BuildEndPanel(canvas.transform, "LosePanel", Tuning.LoseMessage, out losePanel);
+
+            winPanel.SetActive(false);
+            losePanel.SetActive(false);
+        }
+
+        private void ShowEndPanel(bool won)
+        {
+            if (won)
+            {
+                winPanel.SetActive(true);
+            }
+            else
+            {
+                losePanel.SetActive(true);
+            }
+        }
+
+        private void OnPlayAgain()
+        {
+            lives = Tuning.StartingLives;
+            currentIndex = 0;
+            gameOver = false;
+            winPanel.SetActive(false);
+            losePanel.SetActive(false);
+            UpdateLivesUI();
+            SpawnInhabitant(0);
         }
 
         private Canvas FindOrCreateCanvas()
@@ -264,19 +289,117 @@ namespace LanternHollow
             Canvas canvas = Object.FindAnyObjectByType<Canvas>();
             if (canvas != null)
             {
+                // Re-configure the (possibly pre-existing) Canvas Scaler for
+                // Scale With Screen Size at 1920x1080 reference resolution.
+                CanvasScaler scaler = canvas.GetComponent<CanvasScaler>();
+                if (scaler == null)
+                {
+                    scaler = canvas.gameObject.AddComponent<CanvasScaler>();
+                }
+                scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+                scaler.referenceResolution = new Vector2(Tuning.CanvasReferenceWidth, Tuning.CanvasReferenceHeight);
+                scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+                scaler.matchWidthOrHeight = 0.5f;
+
+                // Ensure a GraphicRaycaster exists so UI buttons receive input.
+                if (canvas.GetComponent<GraphicRaycaster>() == null)
+                {
+                    canvas.gameObject.AddComponent<GraphicRaycaster>();
+                }
                 return canvas;
             }
 
             GameObject go = new GameObject("UICanvas");
             canvas = go.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            go.AddComponent<CanvasScaler>();
+
+            var newScaler = go.AddComponent<CanvasScaler>();
+            newScaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            newScaler.referenceResolution = new Vector2(Tuning.CanvasReferenceWidth, Tuning.CanvasReferenceHeight);
+            newScaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+            newScaler.matchWidthOrHeight = 0.5f;
+
             go.AddComponent<GraphicRaycaster>();
             return canvas;
         }
 
+        private void BuildEndPanel(Transform parent, string name, string message,
+            out GameObject panel)
+        {
+            // Full-screen dark backdrop that also blocks input to the game behind it.
+            panel = new GameObject(name);
+            panel.transform.SetParent(parent, false);
+
+            RectTransform panelRect = panel.AddComponent<RectTransform>();
+            panelRect.anchorMin = Vector2.zero;
+            panelRect.anchorMax = Vector2.one;
+            panelRect.anchoredPosition = Vector2.zero;
+            panelRect.sizeDelta = Vector2.zero;
+
+            Image panelImage = panel.AddComponent<Image>();
+            panelImage.color = new Color(0f, 0f, 0f, 0.85f);
+            panelImage.raycastTarget = true;
+
+            // Prominent title text, centered above the button.
+            GameObject textGo = new GameObject("TitleText");
+            textGo.transform.SetParent(panel.transform, false);
+            RectTransform textRect = textGo.AddComponent<RectTransform>();
+            textRect.anchorMin = new Vector2(0.5f, 0.5f);
+            textRect.anchorMax = new Vector2(0.5f, 0.5f);
+            textRect.pivot = new Vector2(0.5f, 0.5f);
+            textRect.anchoredPosition = new Vector2(0f, 80f);
+            textRect.sizeDelta = new Vector2(1000f, 120f);
+
+            Text text = textGo.AddComponent<Text>();
+            text.text = message;
+            text.fontSize = Tuning.EndPanelFontSize;
+            text.color = Color.white;
+            text.alignment = TextAnchor.MiddleCenter;
+            text.font = Font.CreateDynamicFontFromOSFont("Arial", Tuning.EndPanelFontSize);
+            if (text.font == null)
+            {
+                text.font = Font.CreateDynamicFontFromOSFont("Sans Serif", Tuning.EndPanelFontSize);
+            }
+
+            // Centered "Play again" button below the title.
+            GameObject buttonGo = new GameObject("PlayAgainButton");
+            buttonGo.transform.SetParent(panel.transform, false);
+            RectTransform buttonRect = buttonGo.AddComponent<RectTransform>();
+            buttonRect.anchorMin = new Vector2(0.5f, 0.5f);
+            buttonRect.anchorMax = new Vector2(0.5f, 0.5f);
+            buttonRect.pivot = new Vector2(0.5f, 0.5f);
+            buttonRect.anchoredPosition = new Vector2(0f, -80f);
+            buttonRect.sizeDelta = new Vector2(400f, 90f);
+
+            Image buttonImage = buttonGo.AddComponent<Image>();
+            buttonImage.color = new Color(1f, 1f, 1f, 0.95f);
+
+            Button button = buttonGo.AddComponent<Button>();
+            button.targetGraphic = buttonImage;
+            button.onClick.AddListener(OnPlayAgain);
+
+            GameObject buttonTextGo = new GameObject("ButtonText");
+            buttonTextGo.transform.SetParent(buttonGo.transform, false);
+            RectTransform bTextRect = buttonTextGo.AddComponent<RectTransform>();
+            bTextRect.anchorMin = Vector2.zero;
+            bTextRect.anchorMax = Vector2.one;
+            bTextRect.anchoredPosition = Vector2.zero;
+            bTextRect.sizeDelta = Vector2.zero;
+
+            Text bText = buttonTextGo.AddComponent<Text>();
+            bText.text = Tuning.PlayAgainLabel;
+            bText.fontSize = Tuning.EndButtonFontSize;
+            bText.color = Color.black;
+            bText.alignment = TextAnchor.MiddleCenter;
+            bText.font = Font.CreateDynamicFontFromOSFont("Arial", Tuning.EndButtonFontSize);
+            if (bText.font == null)
+            {
+                bText.font = Font.CreateDynamicFontFromOSFont("Sans Serif", Tuning.EndButtonFontSize);
+            }
+        }
+
         private Text CreateText(Transform parent, string name, Vector2 anchor, Vector2 pivot,
-            int fontSize, Color color, string text)
+            Vector2 anchoredPosition, int fontSize, Color color, string text)
         {
             GameObject go = new GameObject(name);
             go.transform.SetParent(parent, false);
@@ -285,7 +408,7 @@ namespace LanternHollow
             rect.anchorMin = anchor;
             rect.anchorMax = anchor;
             rect.pivot = pivot;
-            rect.anchoredPosition = Vector2.zero;
+            rect.anchoredPosition = anchoredPosition;
             rect.sizeDelta = new Vector2(600f, 50f);
 
             Text textComponent = go.AddComponent<Text>();
@@ -309,14 +432,6 @@ namespace LanternHollow
             if (livesText != null)
             {
                 livesText.text = Tuning.LivesLabelPrefix + lives;
-            }
-        }
-
-        private void SetMessage(string message)
-        {
-            if (messageText != null)
-            {
-                messageText.text = message;
             }
         }
     }
