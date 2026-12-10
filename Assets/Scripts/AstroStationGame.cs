@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace LanternHollow
@@ -102,6 +103,7 @@ namespace LanternHollow
                 return;
             }
 
+            EnsureEventSystem();
             BuildUI();
             SpawnPlanets();
             SpawnInhabitant(currentIndex);
@@ -321,6 +323,21 @@ namespace LanternHollow
 
             go.AddComponent<GraphicRaycaster>();
             return canvas;
+        }
+
+        private void EnsureEventSystem()
+        {
+            // Unity UI buttons require an EventSystem in the scene to receive
+            // pointer input. Without one, clicks on the "Play again" button
+            // are silently ignored even though the button's onClick listener
+            // is assigned. Create one lazily if the scene does not already
+            // contain an EventSystem (e.g. a manually authored Main.unity).
+            if (Object.FindAnyObjectByType<EventSystem>() == null)
+            {
+                GameObject esGo = new GameObject("EventSystem");
+                esGo.AddComponent<EventSystem>();
+                esGo.AddComponent<StandaloneInputModule>();
+            }
         }
 
         private void BuildEndPanel(Transform parent, string name, string message,
