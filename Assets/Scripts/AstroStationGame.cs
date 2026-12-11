@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
+using static LanternHollow.Tuning;
 
 namespace LanternHollow
 {
@@ -18,8 +19,18 @@ namespace LanternHollow
         private SortingConfig sortingConfig;
 
         [Header("UI")]
-        [SerializeField]
-        private Text livesText;
+        // Lives counter: 3 heart UI Images created in BuildSprites().
+        // hearts[0] = leftmost, hearts[2] = rightmost; tinted grey/transparent when a life is lost.
+        [SerializeField] private Image[] heartImages;
+
+        // --- Background & central element ---
+        [Header("Background & Glow")]
+        // World-space background renderer (not a UI Image; stays behind everything).
+        [SerializeField] private SpriteRenderer backgroundRenderer;
+        // Glow object placed at the central slot — pulses cyan independently.
+        [SerializeField] private GameObject glowObject;
+        // SpriteRenderer on the glow object.
+        [SerializeField] private SpriteRenderer glowRenderer;
 
         // End-game panels (created in BuildUI, hidden until a terminal state).
         private GameObject winPanel;
@@ -104,7 +115,7 @@ namespace LanternHollow
             }
 
             EnsureEventSystem();
-            BuildUI();
+            BuildSprites();
             SpawnPlanets();
             SpawnInhabitant(currentIndex);
             UpdateLivesUI();
@@ -230,6 +241,16 @@ namespace LanternHollow
                 go.transform.position = new Vector3(Tuning.PlanetPositions[i].x, Tuning.PlanetPositions[i].y, 0f);
                 Planet planet = go.AddComponent<Planet>();
                 planet.Setup(pair.planetColor, Tuning.PlanetRadii[i]);
+
+                // --- Swap sprite and scale ---
+                SpriteRenderer planetSr = go.GetComponent<SpriteRenderer>();
+                if (planetSr == null) planetSr = go.AddComponent<SpriteRenderer>();
+                Sprite planetSprite = Resources.Load<Sprite>("Sprites/" + Tuning.PlanetSpriteNames[i]);
+                if (planetSprite != null) { planetSr.sprite = planetSprite; }
+                // Scale the sprite renderer and collider radius by Tuning.PlanetSize
+                planetSr.transform.localScale = Vector3.one * Tuning.PlanetSize;
+                // Planet collider radius is on the Planet component; we'll adjust it via a helper later if needed.
+                // For now we just ensure the visual scale matches.
                 planets.Add(planet);
             }
         }
@@ -244,18 +265,93 @@ namespace LanternHollow
             SortingConfig.ThemePair pair = sortingConfig.Pairs[index];
             GameObject go = new GameObject("Inhabitant");
             go.transform.position = new Vector3(Tuning.SortingSlot.x, Tuning.SortingSlot.y, 0f);
+
+            // --- Add SpriteRenderer and assign inhabitant sprite ---
+            SpriteRenderer inhabSr = go.AddComponent<SpriteRenderer>();
+            Sprite inhabSprite = Resources.Load<Sprite>("Sprites/" + Tuning.InhabitantSpriteNames[index]);
+            if (inhabSprite != null) { inhabSr.sprite = inhabSprite; }
+            // Scale by Tuning.InhabitantSize
+            inhabSr.transform.localScale = Vector3.one * Tuning.InhabitantSize;
+
             currentInhabitant = go.AddComponent<Inhabitant>();
             currentInhabitant.Setup(pair.inhabitantColor);
         }
-        private void BuildUI()
+        private void BuildSprites()
         {
             Canvas canvas = FindOrCreateCanvas();
+            mainCamera = canvas.GetComponent<Camera>();
+            if (mainCamera == null) mainCamera = GetComponent<Camera>();
 
-            // Lives counter anchored in the top-right corner, always visible.
-            livesText = CreateText(canvas.transform, "LivesText",
-                new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-20f, -20f),
-                24, Color.white, Tuning.LivesLabelPrefix + lives);
+            // --- Background (world-space SpriteRenderer) ---
+            GameObject bgGo = new GameObject("Background");
+            backgroundRenderer = bgGo.AddComponent<SpriteRenderer>();
+            backgroundRenderer.sortingOrder = -1000;
+            // Load background sprite via Resources
+            Sprite bgSprite = Resources.Load<Sprite>("Sprites/" + Tuning.BackgroundSpriteNames[0]);
+            if (bgSprite != null) { backgroundRenderer.sprite = bgSprite; }
+            // Scale to camera size: width = orthoSize * 2 * aspect, height = orthoSize * 2
+            float camAspect = (float)Screen.width / Screen.height;
+            float bgWidth = mainCamera.orthographicSize * 2f * camAspect;
+            float bgHeight = mainCamera.orthographicSize * 2f;
+            bgGo.transform.SetParent(canvas.transform, false);
+            bgGo.transform.localScale = Vector3.one;
+            // We'll let the rect transform fill; the shader/sprite will stretch to fit.
 
+            // --- Planets: sprite-swap in SpawnPlanets() using Tuning.PlanetSpriteNames ---
+            // No extra creation here; SpawnPlanets() will assign sprites and scale.
+
+            // --- Central element: the draggable inhabitant's SpriteRenderer ---
+            // The inhabitant GameObject is created in SpawnInhabitant(); we'll set its sprite there.
+
+            // --- Glow object at central slot (separate, pulsed by PulseGlow) ---
+            GameObject glowObj = new GameObject("CentralGlow");
+            glowObj.transform.position = new Vector3(Tuning.SortingSlot.x, Tuning.SortingSlot.y, 0f);
+            glowObj.transform.SetParent(canvas.transform, false);
+            SpriteRenderer glowSr = glowObj.AddComponent<SpriteRenderer>();
+            glowRenderer = glowSr;
+            glowSr.sortingOrder = -1; // behind the inhabitant but above background
+            // Create a soft circle sprite in code: white circle texture with transparent edges
+            Texture2D tex = new Texture2D(64, 64);
+            Color[] pixels = new Color[64 * 64];
+            for (int i = 0; i < pixels.Length; i++) {
+                float dx = (i % 64) / 32f - 1f;
+                float dy = (int)(i / 64) / 32f - 1f;
+                float dist = Mathf.Sqrt(dx*dx + dy*dy);
+                pixels[i] = dist > 1f ? Color.clear : new Color(0.1f, 0.8f, 1f, 0.8f - 0.6f * dist);
+            }
+            tex.SetPixels(pixels);
+            tex.Apply();
+            Sprite circleSprite = Sprite.Create(tex, new Rect(0, 0, 64, 64), new Vector2(0.5f, 0.5f));
+            glowSr.sprite = circleSprite;
+            glowSr.color = Color.cyan;
+            // Add PulseGlow component
+            PulseGlow pg = glowObj.AddComponent<PulseGlow>();
+            pg.pulseSpeed = 2f;
+            pg.minAlpha = 0.3f;
+            pg.maxAlpha = 0.7f;
+            pg.scaleAmp = 0.15f;
+
+            // --- Heart UI images for lives (3 icons, top-right of canvas) ---
+            heartImages = new Image[3];
+            float yTop = -20f; // margin from top
+            float xStart = 180f; // right-aligned with some margin
+            float spacing = 40f;
+            for (int i = 0; i < 3; i++) {
+                GameObject heartGo = new GameObject("Heart_" + i, typeof(RectTransform));
+                heartGo.transform.SetParent(canvas.transform, false);
+                RectTransform heartRt = heartGo.GetComponent<RectTransform>();
+                heartRt.anchorMin = new Vector2(1f, 1f);
+                heartRt.anchorMax = new Vector2(1f, 1f);
+                heartRt.pivot = new Vector2(1f, 1f);
+                heartRt.anchoredPosition = new Vector2(-20f - i * spacing, yTop);
+                Image heartImg = heartGo.AddComponent<Image>();
+                heartImg.sprite = Resources.Load<Sprite>("Sprites/" + Tuning.HeartSpriteName);
+                heartImg.type = Image.Type.Sliced;
+                heartImg.color = Color.white;
+                heartImages[i] = heartImg;
+            }
+
+            // End panels remain created via BuildEndPanel but we keep references
             BuildEndPanel(canvas.transform, "WinPanel", Tuning.WinMessage, out winPanel);
             BuildEndPanel(canvas.transform, "LosePanel", Tuning.LoseMessage, out losePanel);
 
@@ -446,9 +542,16 @@ namespace LanternHollow
 
         private void UpdateLivesUI()
         {
-            if (livesText != null)
+            for (int i = 0; i < heartImages.Length; i++)
             {
-                livesText.text = Tuning.LivesLabelPrefix + lives;
+                if (i < lives)
+                {
+                    heartImages[i].color = Color.white;
+                }
+                else
+                {
+                    heartImages[i].color = new Color(0.4f, 0.4f, 0.4f, 0.4f);
+                }
             }
         }
     }

@@ -61,5 +61,42 @@ namespace LanternHollow
         // UI Canvas reference resolution (Scale With Screen Size).
         public const int CanvasReferenceWidth = 1920;
         public const int CanvasReferenceHeight = 1080;
+
+        // --- Sprite names (loaded at runtime via Resources.Load<Sprite>) ---
+        /// <summary>Background sprite (full-camera world-space renderer).</summary>
+        public static readonly string[] BackgroundSpriteNames = new[] { "background_v2" };
+
+        /// <summary>Planet sprites indexed by planet index (0..4).</summary>
+        public static readonly string[] PlanetSpriteNames = new[]
+        {
+            "planet_cyberpunk_v2",
+            "planet_steampunk_v1",
+            "planet_biolum_v2",
+            "planet_candy_v1",
+            "planet_crystal_v1"
+        };
+
+        /// <summary>Inhabitant sprites indexed by inhabitant index (0..4).</summary>
+        public static readonly string[] InhabitantSpriteNames = new[]
+        {
+            "inhabitant_cyberpunk_v2",
+            "inhabitant_steampunk_v1",
+            "inhabitant_biolum_v1",
+            "inhabitant_candy_v1",
+            "inhabitant_crystal_v1"
+        };
+
+        /// <summary>UI heart sprite for the lives counter.</summary>
+        public const string HeartSpriteName = "icon_heart_v1";
+
+        // --- Visual size parameters (world units) ---
+        /// <summary>Overall scale factor for all planet SpriteRenderers and colliders.</summary>
+        public const float PlanetSize = 1.6f;
+
+        /// <summary>Overall scale factor for inhabitant SpriteRenderers and colliders.</summary>
+        public const float InhabitantSize = 1.4f;
+
+        /// <summary>Overall scale factor for the central pulsing glow.</summary>
+        public const float GlowSize = 2.0f;
     }
 }
