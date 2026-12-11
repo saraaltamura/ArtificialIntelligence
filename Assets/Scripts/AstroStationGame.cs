@@ -242,15 +242,19 @@ namespace LanternHollow
                 Planet planet = go.AddComponent<Planet>();
                 planet.Setup(pair.planetColor, Tuning.PlanetRadii[i]);
 
-                // --- Swap sprite and scale ---
-                SpriteRenderer planetSr = go.GetComponent<SpriteRenderer>();
-                if (planetSr == null) planetSr = go.AddComponent<SpriteRenderer>();
+                // --- Sprite on a child, sized to match the collider ---
+                SpriteRenderer baseSr = go.GetComponent<SpriteRenderer>();
                 Sprite planetSprite = Resources.Load<Sprite>("Sprites/" + Tuning.PlanetSpriteNames[i]);
-                if (planetSprite != null) { planetSr.sprite = planetSprite; }
-                // Scale the sprite renderer and collider radius by Tuning.PlanetSize
-                planetSr.transform.localScale = Vector3.one * Tuning.PlanetSize;
-                // Planet collider radius is on the Planet component; we'll adjust it via a helper later if needed.
-                // For now we just ensure the visual scale matches.
+                if (planetSprite != null)
+                {
+                    if (baseSr != null) baseSr.enabled = false; // hide the old coloured circle
+                    GameObject visual = new GameObject("Visual");
+                    visual.transform.SetParent(go.transform, false);
+                    SpriteRenderer vsr = visual.AddComponent<SpriteRenderer>();
+                    vsr.sprite = planetSprite;
+                    float targetSize = Tuning.PlanetRadii[i] * 2f;
+                    visual.transform.localScale = Vector3.one * (targetSize / planetSprite.bounds.size.x);
+                }
                 planets.Add(planet);
             }
         }
@@ -266,98 +270,98 @@ namespace LanternHollow
             GameObject go = new GameObject("Inhabitant");
             go.transform.position = new Vector3(Tuning.SortingSlot.x, Tuning.SortingSlot.y, 0f);
 
-            // --- Add SpriteRenderer and assign inhabitant sprite ---
-            SpriteRenderer inhabSr = go.AddComponent<SpriteRenderer>();
-            Sprite inhabSprite = Resources.Load<Sprite>("Sprites/" + Tuning.InhabitantSpriteNames[index]);
-            if (inhabSprite != null) { inhabSr.sprite = inhabSprite; }
-            // Scale by Tuning.InhabitantSize
-            inhabSr.transform.localScale = Vector3.one * Tuning.InhabitantSize;
-
             currentInhabitant = go.AddComponent<Inhabitant>();
             currentInhabitant.Setup(pair.inhabitantColor);
+
+            // --- Sprite on a child, after Setup so it is not overwritten ---
+            Sprite inhabSprite = Resources.Load<Sprite>("Sprites/" + Tuning.InhabitantSpriteNames[index]);
+            if (inhabSprite != null)
+            {
+                SpriteRenderer baseSr = go.GetComponent<SpriteRenderer>();
+                if (baseSr != null) baseSr.enabled = false; // hide the magenta square
+                GameObject visual = new GameObject("Visual");
+                visual.transform.SetParent(go.transform, false);
+                SpriteRenderer vsr = visual.AddComponent<SpriteRenderer>();
+                vsr.sprite = inhabSprite;
+                vsr.sortingOrder = 10; // above planets and glow
+                visual.transform.localScale = Vector3.one * (Tuning.InhabitantSize / inhabSprite.bounds.size.x);
+            }
         }
         private void BuildSprites()
-        {
-            Canvas canvas = FindOrCreateCanvas();
-            mainCamera = canvas.GetComponent<Camera>();
-            if (mainCamera == null) mainCamera = GetComponent<Camera>();
+{
+    Canvas canvas = FindOrCreateCanvas();
+    mainCamera = canvas.GetComponent<Camera>();
+    if (mainCamera == null) mainCamera = GetComponent<Camera>();
 
-            // --- Background (world-space SpriteRenderer) ---
-            GameObject bgGo = new GameObject("Background");
-            backgroundRenderer = bgGo.AddComponent<SpriteRenderer>();
-            backgroundRenderer.sortingOrder = -1000;
-            // Load background sprite via Resources
-            Sprite bgSprite = Resources.Load<Sprite>("Sprites/" + Tuning.BackgroundSpriteNames[0]);
-            if (bgSprite != null) { backgroundRenderer.sprite = bgSprite; }
-            // Scale to camera size: width = orthoSize * 2 * aspect, height = orthoSize * 2
-            float camAspect = (float)Screen.width / Screen.height;
-            float bgWidth = mainCamera.orthographicSize * 2f * camAspect;
-            float bgHeight = mainCamera.orthographicSize * 2f;
-            bgGo.transform.SetParent(canvas.transform, false);
-            bgGo.transform.localScale = Vector3.one;
-            // We'll let the rect transform fill; the shader/sprite will stretch to fit.
+    // --- Background (world-space SpriteRenderer, fills the camera) ---
+    GameObject bgGo = new GameObject("Background");
+    backgroundRenderer = bgGo.AddComponent<SpriteRenderer>();
+    backgroundRenderer.sortingOrder = -1000;
+    Sprite bgSprite = Resources.Load<Sprite>("Sprites/" + Tuning.BackgroundSpriteNames[0]);
+    float camAspect = (float)Screen.width / Screen.height;
+    float bgWidth = mainCamera.orthographicSize * 2f * camAspect;
+    float bgHeight = mainCamera.orthographicSize * 2f;
+    bgGo.transform.position = new Vector3(mainCamera.transform.position.x, mainCamera.transform.position.y, 0f);
+    if (bgSprite != null)
+    {
+        backgroundRenderer.sprite = bgSprite;
+        Vector2 s = bgSprite.bounds.size;
+        bgGo.transform.localScale = new Vector3(bgWidth / s.x, bgHeight / s.y, 1f);
+    }
 
-            // --- Planets: sprite-swap in SpawnPlanets() using Tuning.PlanetSpriteNames ---
-            // No extra creation here; SpawnPlanets() will assign sprites and scale.
+    // --- Glow at the sorting slot (world space, pulsed by PulseGlow) ---
+    GameObject glowObj = new GameObject("CentralGlow");
+    glowObj.transform.position = new Vector3(Tuning.SortingSlot.x, Tuning.SortingSlot.y, 0f);
+    SpriteRenderer glowSr = glowObj.AddComponent<SpriteRenderer>();
+    glowRenderer = glowSr;
+    glowSr.sortingOrder = -1; // above background, behind the inhabitant
+    Texture2D tex = new Texture2D(64, 64);
+    Color[] pixels = new Color[64 * 64];
+    for (int i = 0; i < pixels.Length; i++)
+    {
+        float dx = (i % 64) / 32f - 1f;
+        float dy = (i / 64) / 32f - 1f;
+        float dist = Mathf.Sqrt(dx * dx + dy * dy);
+        pixels[i] = dist > 1f ? Color.clear : new Color(1f, 1f, 1f, 1f - dist);
+    }
+    tex.SetPixels(pixels);
+    tex.Apply();
+    glowSr.sprite = Sprite.Create(tex, new Rect(0, 0, 64, 64), new Vector2(0.5f, 0.5f), 64f / Tuning.GlowSize);
+    glowSr.color = Color.cyan;
+    PulseGlow pg = glowObj.AddComponent<PulseGlow>();
+    pg.pulseSpeed = 2f;
+    pg.minAlpha = 0.3f;
+    pg.maxAlpha = 0.7f;
+    pg.scaleAmp = 0.15f;
 
-            // --- Central element: the draggable inhabitant's SpriteRenderer ---
-            // The inhabitant GameObject is created in SpawnInhabitant(); we'll set its sprite there.
+    // --- Hearts (UI, top-right) ---
+    heartImages = new Image[3];
+    float yTop = -20f;
+    float spacing = 90f;
+    for (int i = 0; i < 3; i++)
+    {
+        GameObject heartGo = new GameObject("Heart_" + i, typeof(RectTransform));
+        heartGo.transform.SetParent(canvas.transform, false);
+        RectTransform heartRt = heartGo.GetComponent<RectTransform>();
+        heartRt.anchorMin = new Vector2(1f, 1f);
+        heartRt.anchorMax = new Vector2(1f, 1f);
+        heartRt.pivot = new Vector2(1f, 1f);
+        heartRt.sizeDelta = new Vector2(80f, 80f);
+        heartRt.anchoredPosition = new Vector2(-20f - i * spacing, yTop);
+        Image heartImg = (Image)heartGo.AddComponent(typeof(Image));
+        heartImg.sprite = Resources.Load<Sprite>("Sprites/" + Tuning.HeartSpriteName);
+        heartImg.type = Image.Type.Simple;
+        heartImg.preserveAspect = true;
+        heartImg.color = Color.white;
+        heartImages[i] = heartImg;
+    }
 
-            // --- Glow object at central slot (separate, pulsed by PulseGlow) ---
-            GameObject glowObj = new GameObject("CentralGlow");
-            glowObj.transform.position = new Vector3(Tuning.SortingSlot.x, Tuning.SortingSlot.y, 0f);
-            glowObj.transform.SetParent(canvas.transform, false);
-            SpriteRenderer glowSr = glowObj.AddComponent<SpriteRenderer>();
-            glowRenderer = glowSr;
-            glowSr.sortingOrder = -1; // behind the inhabitant but above background
-            // Create a soft circle sprite in code: white circle texture with transparent edges
-            Texture2D tex = new Texture2D(64, 64);
-            Color[] pixels = new Color[64 * 64];
-            for (int i = 0; i < pixels.Length; i++) {
-                float dx = (i % 64) / 32f - 1f;
-                float dy = (int)(i / 64) / 32f - 1f;
-                float dist = Mathf.Sqrt(dx*dx + dy*dy);
-                pixels[i] = dist > 1f ? Color.clear : new Color(0.1f, 0.8f, 1f, 0.8f - 0.6f * dist);
-            }
-            tex.SetPixels(pixels);
-            tex.Apply();
-            Sprite circleSprite = Sprite.Create(tex, new Rect(0, 0, 64, 64), new Vector2(0.5f, 0.5f));
-            glowSr.sprite = circleSprite;
-            glowSr.color = Color.cyan;
-            // Add PulseGlow component
-            PulseGlow pg = glowObj.AddComponent<PulseGlow>();
-            pg.pulseSpeed = 2f;
-            pg.minAlpha = 0.3f;
-            pg.maxAlpha = 0.7f;
-            pg.scaleAmp = 0.15f;
-
-            // --- Heart UI images for lives (3 icons, top-right of canvas) ---
-            heartImages = new Image[3];
-            float yTop = -20f; // margin from top
-            float xStart = 180f; // right-aligned with some margin
-            float spacing = 40f;
-            for (int i = 0; i < 3; i++) {
-                GameObject heartGo = new GameObject("Heart_" + i, typeof(RectTransform));
-                heartGo.transform.SetParent(canvas.transform, false);
-                RectTransform heartRt = heartGo.GetComponent<RectTransform>();
-                heartRt.anchorMin = new Vector2(1f, 1f);
-                heartRt.anchorMax = new Vector2(1f, 1f);
-                heartRt.pivot = new Vector2(1f, 1f);
-                heartRt.anchoredPosition = new Vector2(-20f - i * spacing, yTop);
-                Image heartImg = heartGo.AddComponent<Image>();
-                heartImg.sprite = Resources.Load<Sprite>("Sprites/" + Tuning.HeartSpriteName);
-                heartImg.type = Image.Type.Sliced;
-                heartImg.color = Color.white;
-                heartImages[i] = heartImg;
-            }
-
-            // End panels remain created via BuildEndPanel but we keep references
-            BuildEndPanel(canvas.transform, "WinPanel", Tuning.WinMessage, out winPanel);
-            BuildEndPanel(canvas.transform, "LosePanel", Tuning.LoseMessage, out losePanel);
-
-            winPanel.SetActive(false);
-            losePanel.SetActive(false);
-        }
+    // --- End panels ---
+    BuildEndPanel(canvas.transform, "WinPanel", Tuning.WinMessage, out winPanel);
+    BuildEndPanel(canvas.transform, "LosePanel", Tuning.LoseMessage, out losePanel);
+    winPanel.SetActive(false);
+    losePanel.SetActive(false);
+}
 
         private void ShowEndPanel(bool won)
         {
