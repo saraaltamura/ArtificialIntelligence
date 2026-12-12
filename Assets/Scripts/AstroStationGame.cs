@@ -59,6 +59,20 @@ namespace LanternHollow
         private bool isDragging;
         private Vector3 dragOffset;
 
+/// <summary>
+/// Timer for the game session (60 seconds).
+/// </summary>
+private CountdownTimer timer;
+
+/// <summary>
+/// UI Text element displaying the remaining time at top-left.
+/// </summary>
+[SerializeField] private Text timerText;
+
+/// <summary>
+/// Orbitron Bold font for styling the timer text.
+/// </summary>
+[SerializeField] private Font orbitronFont;
 #if UNITY_EDITOR
         // Lazy-create the SortingConfig asset if none is assigned.
         private SortingConfig EnsureConfig()
@@ -170,6 +184,9 @@ namespace LanternHollow
             {
 #if UNITY_EDITOR
                 sortingConfig = EnsureConfig();
+/// <summary>
+/// Initialize the countdown timer and UI text.
+/// </summary>
 #endif
             }
             if (sortingConfig == null || sortingConfig.Pairs.Count == 0)
@@ -183,6 +200,28 @@ namespace LanternHollow
             SpawnPlanets();
             SpawnInhabitant(currentIndex);
             UpdateLivesUI();
+            InitializeTimer();
+        }
+        private void InitializeTimer()
+        {
+            timer = new CountdownTimer(Tuning.TimeLimitSeconds);
+            Canvas canvas = FindObjectOfType<Canvas>();
+
+            GameObject timerGo = new GameObject("TimerText", typeof(RectTransform), typeof(Text));
+            timerGo.transform.SetParent(canvas.transform, false);
+            Text txt = timerGo.GetComponent<Text>();
+            timerText = txt;
+            txt.font = Resources.Load<Font>("Fonts/Orbitron-Bold");
+            txt.fontSize = 36;
+            txt.color = Color.cyan;
+            txt.alignment = TextAnchor.UpperLeft;
+            txt.rectTransform.anchorMin = new Vector2(0, 1);
+            txt.rectTransform.anchorMax = new Vector2(0, 1);
+            txt.rectTransform.pivot = new Vector2(0, 1);
+            txt.rectTransform.anchoredPosition = new Vector2(100f, -122f);
+            txt.rectTransform.sizeDelta = new Vector2(300f, 50f);
+
+            UpdateTimerDisplay();
         }
         private void Update()
         {
@@ -191,7 +230,31 @@ namespace LanternHollow
                 return;
             }
 
+            // Tick the countdown timer while the game is running.
+            timer.Tick(Time.deltaTime);
+            UpdateTimerDisplay();
+
+            // If the timer has expired and the player hasn't won yet, lose.
+            if (timer.IsExpired && currentIndex < 10)
+            {
+                gameOver = true;
+                currentInhabitant.SetActive(false);
+                ShowEndPanel(false); // false = lose
+                // Player drag input is blocked because gameOver = true causes Update to return early.
+            }
+
             HandleInput();
+        }
+
+        /// <summary>
+        /// Updates the timer UI text showing "Time: X" where X is the remaining seconds rounded up.
+        /// </summary>
+        private void UpdateTimerDisplay()
+        {
+            if (timerText == null) return;
+            float remaining = timer.Remaining;
+            int displayed = Mathf.CeilToInt(remaining);
+            timerText.text = $"Time: {displayed}";
         }
 
         private void HandleInput()
@@ -499,6 +562,9 @@ namespace LanternHollow
             winPanel.SetActive(false);
             losePanel.SetActive(false);
             UpdateLivesUI();
+
+            // Reset the countdown timer
+            timer.Reset();
 
             // Re-build and shuffle the queue
             queue.Clear();

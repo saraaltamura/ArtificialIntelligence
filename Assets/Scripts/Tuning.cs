@@ -20,7 +20,7 @@ namespace LanternHollow
 
         // Per-planet world-space positions (irregular, asymmetrical scatter).
         // Adjusted so no planet overlaps the central sorting slot at (0, -2.6).
-        public static readonly Vector2 Planet0Position = new Vector2(-6.3f, 2.5f);
+        public static readonly Vector2 Planet0Position = new Vector2(-6.3f, 1.6f);
         public static readonly Vector2 Planet1Position = new Vector2(-1.0f, 1.6f);
         public static readonly Vector2 Planet2Position = new Vector2(3f, 1.6f);
         public static readonly Vector2 Planet3Position = new Vector2(6.3f, -0.4f);
@@ -59,6 +59,8 @@ namespace LanternHollow
         public static readonly Color InstructionColor = new Color(0f, 1f, 1f, 1f);
 
         public const string LivesLabelPrefix = "Lives: ";
+// --- Timer ---
+public const int TimeLimitSeconds = 60;
 
         // End-game panel text.
         public const string PlayAgainLabel = "Play again";
