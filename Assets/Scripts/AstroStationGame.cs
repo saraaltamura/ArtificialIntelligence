@@ -440,6 +440,38 @@ namespace LanternHollow
         heartImages[i] = heartImg;
     }
 
+    // --- Instruction text (UI, top-center) ---
+    GameObject instructionGo = new GameObject("InstructionText", typeof(RectTransform));
+    instructionGo.transform.SetParent(canvas.transform, false);
+    RectTransform instructionRt = instructionGo.GetComponent<RectTransform>();
+    instructionRt.anchorMin = new Vector2(0.5f, 1f);
+    instructionRt.anchorMax = new Vector2(0.5f, 1f);
+    instructionRt.pivot = new Vector2(0.5f, 1f);
+    instructionRt.sizeDelta = new Vector2(1400f, 60f);
+    instructionRt.anchoredPosition = new Vector2(0f, -110f);
+
+    Text instructionText = instructionGo.AddComponent<Text>();
+    instructionText.text = Tuning.InstructionText;
+    instructionText.fontSize = Tuning.InstructionFontSize;
+    instructionText.color = Tuning.InstructionColor;
+    instructionText.alignment = TextAnchor.MiddleCenter;
+
+    // Try to load Orbitron-Bold font from Resources; fall back to dynamic font.
+    Font orbitronFont = Resources.Load<Font>("Fonts/Orbitron-Bold");
+    if (orbitronFont != null)
+    {
+        instructionText.font = orbitronFont;
+    }
+    else
+    {
+        instructionText.font = Font.CreateDynamicFontFromOSFont("Arial", Tuning.InstructionFontSize);
+        if (instructionText.font == null)
+        {
+            instructionText.font = Font.CreateDynamicFontFromOSFont("Sans Serif", Tuning.InstructionFontSize);
+        }
+    }
+
+
     // --- End panels ---
     BuildEndPanel(canvas.transform, "WinPanel", Tuning.WinMessage, out winPanel);
     BuildEndPanel(canvas.transform, "LosePanel", Tuning.LoseMessage, out losePanel);
