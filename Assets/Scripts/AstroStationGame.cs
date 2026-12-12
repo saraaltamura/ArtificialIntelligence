@@ -252,7 +252,7 @@ namespace LanternHollow
                     visual.transform.SetParent(go.transform, false);
                     SpriteRenderer vsr = visual.AddComponent<SpriteRenderer>();
                     vsr.sprite = planetSprite;
-                    float targetSize = Tuning.PlanetRadii[i] * 2f;
+                    float targetSize = Tuning.PlanetRadii[i] * 2f * Tuning.PlanetSize;
                     visual.transform.localScale = Vector3.one * (targetSize / planetSprite.bounds.size.x);
                 }
                 planets.Add(planet);
@@ -347,7 +347,7 @@ namespace LanternHollow
         heartRt.anchorMax = new Vector2(1f, 1f);
         heartRt.pivot = new Vector2(1f, 1f);
         heartRt.sizeDelta = new Vector2(80f, 80f);
-        heartRt.anchoredPosition = new Vector2(-20f - i * spacing, yTop);
+        heartRt.anchoredPosition = new Vector2(-100f - i * spacing, -100f);
         Image heartImg = (Image)heartGo.AddComponent(typeof(Image));
         heartImg.sprite = Resources.Load<Sprite>("Sprites/" + Tuning.HeartSpriteName);
         heartImg.type = Image.Type.Simple;

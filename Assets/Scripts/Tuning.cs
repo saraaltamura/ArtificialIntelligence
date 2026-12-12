@@ -19,11 +19,12 @@ namespace LanternHollow
 
         // Per-planet world-space positions (irregular, asymmetrical scatter).
         // Adjusted so no planet overlaps the central sorting slot at (0, -2.6).
-        public static readonly Vector2 Planet0Position = new Vector2(-6.2f, 3.4f);
-        public static readonly Vector2 Planet1Position = new Vector2(-0.8f, 4.2f);
-        public static readonly Vector2 Planet2Position = new Vector2(3.4f, 2.6f);
-        public static readonly Vector2 Planet3Position = new Vector2(5.8f, -0.6f);
-        public static readonly Vector2 Planet4Position = new Vector2(-3.6f, -1.8f);
+        public static readonly Vector2 Planet0Position = new Vector2(-6.3f, 2.5f);
+        public static readonly Vector2 Planet1Position = new Vector2(-1.0f, 2.6f);
+        public static readonly Vector2 Planet2Position = new Vector2(3f, 1.6f);
+        public static readonly Vector2 Planet3Position = new Vector2(6.3f, -0.4f);
+        public static readonly Vector2 Planet4Position = new Vector2(-3.4f, -0.6f);
+
 
         // Per-planet circle radii (all larger than the previous 0.6f).
         public const float Planet0Radius = 1.1f;
@@ -94,7 +95,7 @@ namespace LanternHollow
         public const float PlanetSize = 1.6f;
 
         /// <summary>Overall scale factor for inhabitant SpriteRenderers and colliders.</summary>
-        public const float InhabitantSize = 1.4f;
+        public const float InhabitantSize = 2.5f;
 
         /// <summary>Overall scale factor for the central pulsing glow.</summary>
         public const float GlowSize = 2.0f;
