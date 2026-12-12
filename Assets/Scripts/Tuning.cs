@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace LanternHollow
 {
@@ -10,6 +10,7 @@ namespace LanternHollow
     {
         public const int TotalPlanets = 5;
         public const int TotalInhabitants = 5;
+        public const int TotalObjects = 5;
         public const int StartingLives = 3;
 
         public const float InhabitantHalfSize = 0.3f;
@@ -87,6 +88,16 @@ namespace LanternHollow
             "inhabitant_crystal_v1"
         };
 
+        /// <summary>Object sprites indexed by object index (0..4).</summary>
+        public static readonly string[] ObjectSpriteNames = new[]
+        {
+            "object_cyberpunk_v1",
+            "object_steampunk_v1",
+            "object_biolum_v1",
+            "object_candy_v2",
+            "object_crystal_v1"
+        };
+
         /// <summary>UI heart sprite for the lives counter.</summary>
         public const string HeartSpriteName = "icon_heart_v1";
 
@@ -97,7 +108,11 @@ namespace LanternHollow
         /// <summary>Overall scale factor for inhabitant SpriteRenderers and colliders.</summary>
         public const float InhabitantSize = 2.5f;
 
+        /// <summary>Overall scale factor for object SpriteRenderers and colliders.</summary>
+        public const float ObjectSize = 2.0f;
+
         /// <summary>Overall scale factor for the central pulsing glow.</summary>
         public const float GlowSize = 2.0f;
     }
 }
+

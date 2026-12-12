@@ -40,6 +40,18 @@ namespace LanternHollow
         private readonly List<Planet> planets = new List<Planet>();
         private Inhabitant currentInhabitant;
         private int currentIndex;
+        private readonly List<QueueItem> queue = new List<QueueItem>(10);
+
+        /// <summary>
+        /// An item in the sorting queue: either an inhabitant or an object,
+        /// with its associated planet index for matching.
+        /// </summary>
+        private struct QueueItem
+        {
+            public Color color;
+            public bool isObject;
+            public int planetIndex;
+        }
         private int lives;
         private bool gameOver;
 
@@ -101,6 +113,58 @@ namespace LanternHollow
             lives = Tuning.StartingLives;
             currentIndex = 0;
             gameOver = false;
+
+            // Build the sorting queue: 5 inhabitants + 5 objects, shuffled.
+            // Inhabitants use colors from SortingConfig.Pairs.
+            // Objects are assigned planet indices matching the planet color scheme:
+            //   object_cyberpunk_v1  -> planet 0 (cyberpunk neon)
+            //   object_steampunk_v1  -> planet 1 (steampunk)
+            //   object_biolum_v1     -> planet 2 (bioluminescent)
+            //   object_candy_v2      -> planet 3 (retro sci-fi / candy)
+            //   object_crystal_v1    -> planet 4 (alien crystal)
+            queue.Clear();
+
+            Color[] objectPlanetColors = new[]
+            {
+                new Color(1f, 0f, 1f, 1f), // cyberpunk -> planet 0
+                new Color(1f, 0.65f, 0f, 1f), // steampunk -> planet 1
+                new Color(0f, 0.8f, 0.8f, 1f), // biolum -> planet 2
+                new Color(1f, 0.5f, 0f, 1f), // candy -> planet 3
+                new Color(0f, 1f, 0.5f, 1f) // crystal -> planet 4
+            };
+
+            // Add 5 inhabitants
+            for (int i = 0; i < Tuning.TotalInhabitants; i++)
+            {
+                QueueItem item = new QueueItem
+                {
+                    color = sortingConfig.Pairs[i].inhabitantColor,
+                    isObject = false,
+                    planetIndex = i
+                };
+                queue.Add(item);
+            }
+
+            // Add 5 objects
+            for (int i = 0; i < Tuning.TotalObjects; i++)
+            {
+                QueueItem item = new QueueItem
+                {
+                    color = sortingConfig.Pairs[i].planetColor,
+                    isObject = true,
+                    planetIndex = i
+                };
+                queue.Add(item);
+            }
+
+            // Shuffle the queue
+            for (int i = 0; i < queue.Count; i++)
+            {
+                int swapIndex = Random.Range(i, queue.Count);
+                QueueItem temp = queue[i];
+                queue[i] = queue[swapIndex];
+                queue[swapIndex] = temp;
+            }
 
             if (sortingConfig == null)
             {
@@ -180,9 +244,9 @@ namespace LanternHollow
             currentInhabitant.SetActive(false);
             currentIndex++;
 
-            if (currentIndex >= sortingConfig.Pairs.Count)
+            if (currentIndex >= 10)
             {
-                // All inhabitants placed correctly: show full-screen win panel.
+                // All 10 items (inhabitants + objects) placed correctly: show full-screen win panel.
                 gameOver = true;
                 ShowEndPanel(true);
             }
@@ -266,25 +330,45 @@ namespace LanternHollow
                 Destroy(currentInhabitant.gameObject);
             }
 
-            SortingConfig.ThemePair pair = sortingConfig.Pairs[index];
+            QueueItem item = queue[index];
             GameObject go = new GameObject("Inhabitant");
             go.transform.position = new Vector3(Tuning.SortingSlot.x, Tuning.SortingSlot.y, 0f);
 
             currentInhabitant = go.AddComponent<Inhabitant>();
-            currentInhabitant.Setup(pair.inhabitantColor);
+            currentInhabitant.Setup(item.color);
 
             // --- Sprite on a child, after Setup so it is not overwritten ---
-            Sprite inhabSprite = Resources.Load<Sprite>("Sprites/" + Tuning.InhabitantSpriteNames[index]);
-            if (inhabSprite != null)
+            if (item.isObject)
             {
-                SpriteRenderer baseSr = go.GetComponent<SpriteRenderer>();
-                if (baseSr != null) baseSr.enabled = false; // hide the magenta square
-                GameObject visual = new GameObject("Visual");
-                visual.transform.SetParent(go.transform, false);
-                SpriteRenderer vsr = visual.AddComponent<SpriteRenderer>();
-                vsr.sprite = inhabSprite;
-                vsr.sortingOrder = 10; // above planets and glow
-                visual.transform.localScale = Vector3.one * (Tuning.InhabitantSize / inhabSprite.bounds.size.x);
+                // Load object sprite and scale by ObjectSize
+                Sprite objectSprite = Resources.Load<Sprite>("Sprites/" + Tuning.ObjectSpriteNames[item.planetIndex]);
+                if (objectSprite != null)
+                {
+                    SpriteRenderer baseSr = go.GetComponent<SpriteRenderer>();
+                    if (baseSr != null) baseSr.enabled = false; // hide the magenta square
+                    GameObject visual = new GameObject("Visual");
+                    visual.transform.SetParent(go.transform, false);
+                    SpriteRenderer vsr = visual.AddComponent<SpriteRenderer>();
+                    vsr.sprite = objectSprite;
+                    vsr.sortingOrder = 10; // above planets and glow
+                    visual.transform.localScale = Vector3.one * (Tuning.ObjectSize / objectSprite.bounds.size.x);
+                }
+            }
+            else
+            {
+                // Inhabitant sprite (original logic)
+                Sprite inhabSprite = Resources.Load<Sprite>("Sprites/" + Tuning.InhabitantSpriteNames[item.planetIndex]);
+                if (inhabSprite != null)
+                {
+                    SpriteRenderer baseSr = go.GetComponent<SpriteRenderer>();
+                    if (baseSr != null) baseSr.enabled = false; // hide the magenta square
+                    GameObject visual = new GameObject("Visual");
+                    visual.transform.SetParent(go.transform, false);
+                    SpriteRenderer vsr = visual.AddComponent<SpriteRenderer>();
+                    vsr.sprite = inhabSprite;
+                    vsr.sortingOrder = 10; // above planets and glow
+                    visual.transform.localScale = Vector3.one * (Tuning.InhabitantSize / inhabSprite.bounds.size.x);
+                }
             }
         }
         private void BuildSprites()
@@ -383,6 +467,52 @@ namespace LanternHollow
             winPanel.SetActive(false);
             losePanel.SetActive(false);
             UpdateLivesUI();
+
+            // Re-build and shuffle the queue
+            queue.Clear();
+
+            Color[] objectPlanetColors = new[]
+            {
+                new Color(1f, 0f, 1f, 1f), // cyberpunk -> planet 0
+                new Color(1f, 0.65f, 0f, 1f), // steampunk -> planet 1
+                new Color(0f, 0.8f, 0.8f, 1f), // biolum -> planet 2
+                new Color(1f, 0.5f, 0f, 1f), // candy -> planet 3
+                new Color(0f, 1f, 0.5f, 1f) // crystal -> planet 4
+            };
+
+            // Add 5 inhabitants
+            for (int i = 0; i < Tuning.TotalInhabitants; i++)
+            {
+                QueueItem item = new QueueItem
+                {
+                    color = sortingConfig.Pairs[i].inhabitantColor,
+                    isObject = false,
+                    planetIndex = i
+                };
+                queue.Add(item);
+            }
+
+            // Add 5 objects
+            for (int i = 0; i < Tuning.TotalObjects; i++)
+            {
+                QueueItem item = new QueueItem
+                {
+                    color = sortingConfig.Pairs[i].planetColor,
+                    isObject = true,
+                    planetIndex = i
+                };
+                queue.Add(item);
+            }
+
+            // Shuffle the queue
+            for (int i = 0; i < queue.Count; i++)
+            {
+                int swapIndex = Random.Range(i, queue.Count);
+                QueueItem temp = queue[i];
+                queue[i] = queue[swapIndex];
+                queue[swapIndex] = temp;
+            }
+
             SpawnInhabitant(0);
         }
 
