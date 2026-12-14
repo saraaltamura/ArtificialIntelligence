@@ -10,6 +10,7 @@ An explosion in space scattered the inhabitants and their objects across the uni
 - Wrong planet: you lose 1 of your 3 lives.
 - **Win**: all 10 items sorted. **Lose**: 0 lives or the 60 s timer runs out.
 - Press **Play again** to restart.
+- One round lasts up to 60 s; a new player usually needs 2–3 rounds (about 2–3 minutes) to sort everything correctly.
 
 ## Run steps
 1. Install **Git** and **Unity Hub**, then install the editor **Unity 6000.6.7f1** from the Hub.
