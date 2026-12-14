@@ -700,7 +700,7 @@ private CountdownTimer timer;
             text.fontSize = Tuning.EndPanelFontSize;
             text.color = Color.white;
             text.alignment = TextAnchor.MiddleCenter;
-            text.font = Font.CreateDynamicFontFromOSFont("Arial", Tuning.EndPanelFontSize);
+            text.font = Resources.Load<Font>("Fonts/Orbitron-Bold");
             if (text.font == null)
             {
                 text.font = Font.CreateDynamicFontFromOSFont("Sans Serif", Tuning.EndPanelFontSize);
@@ -736,7 +736,7 @@ private CountdownTimer timer;
             bText.fontSize = Tuning.EndButtonFontSize;
             bText.color = Color.black;
             bText.alignment = TextAnchor.MiddleCenter;
-            bText.font = Font.CreateDynamicFontFromOSFont("Arial", Tuning.EndButtonFontSize);
+            bText.font = Resources.Load<Font>("Fonts/Orbitron-Bold");
             if (bText.font == null)
             {
                 bText.font = Font.CreateDynamicFontFromOSFont("Sans Serif", Tuning.EndButtonFontSize);
