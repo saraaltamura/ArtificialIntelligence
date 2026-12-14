@@ -127,9 +127,7 @@ private CountdownTimer timer;
             mainCamera.transform.position = new Vector3(0f, 0f, Tuning.CameraPositionZ);
             mainCamera.orthographicSize = Tuning.OrthographicSize;
 
-            lives = Tuning.StartingLives;
-            currentIndex = 0;
-            gameOver = false;
+            ResetGameState();;
 
             // Build the sorting queue: 5 inhabitants + 5 objects, shuffled.
             // Inhabitants use colors from SortingConfig.Pairs.
@@ -578,6 +576,13 @@ private CountdownTimer timer;
                 losePanel.SetActive(true);
             }
         }
+        private void ResetGameState()
+        {
+            lives = Tuning.StartingLives;
+            currentIndex = 0;
+            gameOver = false;
+            timer?.Reset();
+        }
 
         private void OnPlayAgain()
         {
@@ -587,10 +592,7 @@ private CountdownTimer timer;
             winPanel.SetActive(false);
             losePanel.SetActive(false);
             UpdateLivesUI();
-
-            // Reset the countdown timer
-            timer.Reset();
-
+            
             // Re-build and shuffle the queue
             queue.Clear();
 

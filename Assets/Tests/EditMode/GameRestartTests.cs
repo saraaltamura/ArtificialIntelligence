@@ -3,6 +3,7 @@ using System.Reflection;
 using LanternHollow;
 using NUnit.Framework;
 using UnityEngine;
+using System.Collections.Generic;
 
 namespace LanternHollow.Tests
 {
@@ -38,7 +39,7 @@ namespace LanternHollow.Tests
                 BindingFlags.NonPublic | BindingFlags.Instance);
             _sortingConfigField = typeof(AstroStationGame).GetField("sortingConfig",
                 BindingFlags.NonPublic | BindingFlags.Instance);
-            _onPlayAgainMethod = typeof(AstroStationGame).GetMethod("OnPlayAgain",
+            _onPlayAgainMethod = typeof(AstroStationGame).GetMethod("ResetGameState",
                 BindingFlags.NonPublic | BindingFlags.Instance);
 
             // Create a valid SortingConfig with one pair so that
@@ -63,6 +64,12 @@ namespace LanternHollow.Tests
             var buildUiMethod = typeof(AstroStationGame).GetMethod("BuildUI",
                 BindingFlags.NonPublic | BindingFlags.Instance);
             buildUiMethod?.Invoke(_game, null);
+
+            // Create the countdown timer directly, so OnPlayAgain() can call timer.Reset()
+            // without building the timer UI (InitializeTimer needs fonts and UI not present in tests).
+            var timerField = typeof(AstroStationGame).GetField("timer",
+                BindingFlags.NonPublic | BindingFlags.Instance);
+            timerField?.SetValue(_game, new CountdownTimer(Tuning.TimeLimitSeconds));
         }
 
         [TearDown]

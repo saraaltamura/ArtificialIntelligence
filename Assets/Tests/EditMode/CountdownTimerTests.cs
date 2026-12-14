@@ -5,7 +5,7 @@ namespace LanternHollow.Tests.EditMode
 {
     public class CountdownTimerTests
     {
-        private const float TimeLimitSeconds = 60f;
+        private const float TimeLimitSeconds = 5f;
 
         [Test]
         public void Tick_ForTimeLimitSeconds_IsExpiredTrue()
