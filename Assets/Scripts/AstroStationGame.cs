@@ -36,6 +36,9 @@ namespace LanternHollow
         private GameObject winPanel;
         private GameObject losePanel;
 
+        // Start panel.
+        private GameObject startPanel;
+
         // Runtime state.
         private readonly List<Planet> planets = new List<Planet>();
         private Inhabitant currentInhabitant;
@@ -230,17 +233,29 @@ private CountdownTimer timer;
                 return;
             }
 
-            // Tick the countdown timer while the game is running.
-            timer.Tick(Time.deltaTime);
-            UpdateTimerDisplay();
-
-            // If the timer has expired and the player hasn't won yet, lose.
-            if (timer.IsExpired && currentIndex < 10)
+            // Pause timer while the Start Panel is active.
+            if (startPanel == null || !startPanel.activeInHierarchy)
             {
-                gameOver = true;
-                currentInhabitant.SetActive(false);
-                ShowEndPanel(false); // false = lose
-                // Player drag input is blocked because gameOver = true causes Update to return early.
+                // Show the timer UI when the start panel is not active.
+                if (timerText != null) timerText.gameObject.SetActive(true);
+
+                // Tick the countdown timer while the game is running.
+                timer.Tick(Time.deltaTime);
+                UpdateTimerDisplay();
+
+                // If the timer has expired and the player hasn't won yet, lose.
+                if (timer.IsExpired && currentIndex < 10)
+                {
+                    gameOver = true;
+                    currentInhabitant.SetActive(false);
+                    ShowEndPanel(false); // false = lose
+                    // Player drag input is blocked because gameOver = true causes Update to return early.
+                }
+            }
+            else
+            {
+                // Hide the timer UI while the start panel is active.
+                if (timerText != null) timerText.gameObject.SetActive(false);
             }
 
             HandleInput();
@@ -259,6 +274,12 @@ private CountdownTimer timer;
 
         private void HandleInput()
         {
+            // Block drag input while the Start Panel is active.
+            if (startPanel != null && startPanel.activeInHierarchy)
+            {
+                return;
+            }
+
             if (Input.GetMouseButtonDown(0))
             {
                 if (currentInhabitant != null && currentInhabitant.IsHitBy(mainCamera, Input.mousePosition))
@@ -540,6 +561,10 @@ private CountdownTimer timer;
     BuildEndPanel(canvas.transform, "LosePanel", Tuning.LoseMessage, out losePanel);
     winPanel.SetActive(false);
     losePanel.SetActive(false);
+
+    // --- Start panel ---
+    BuildStartPanel(canvas.transform);
+    startPanel.SetActive(true);  // Start panel is active when game launches
 }
 
         private void ShowEndPanel(bool won)
@@ -612,6 +637,18 @@ private CountdownTimer timer;
             }
 
             SpawnInhabitant(0);
+        }
+
+        private void OnStartPlay()
+        {
+            // Hide the Start Panel, enable drag input, and start the timer.
+            startPanel.SetActive(false);
+
+            // Show the timer UI when the start panel is hidden.
+            if (timerText != null) timerText.gameObject.SetActive(true);
+
+            // Timer starts automatically when the panel is hidden (Update will tick it now).
+            // Player drag input is already enabled (HandleInput checks for start panel).
         }
 
         private Canvas FindOrCreateCanvas()
@@ -743,7 +780,110 @@ private CountdownTimer timer;
             }
         }
 
-        private Text CreateText(Transform parent, string name, Vector2 anchor, Vector2 pivot,
+        private void BuildStartPanel(Transform parent)
+    {
+        // Full-screen start panel background image.
+        startPanel = new GameObject("StartPanel");
+        startPanel.transform.SetParent(parent, false);
+
+        RectTransform panelRect = startPanel.AddComponent<RectTransform>();
+        panelRect.anchorMin = Vector2.zero;
+        panelRect.anchorMax = Vector2.one;
+        panelRect.anchoredPosition = Vector2.zero;
+        panelRect.sizeDelta = Vector2.zero;
+
+        Image panelImage = startPanel.AddComponent<Image>();
+        panelImage.color = new Color(0f, 0f, 0f, 0.7f);
+
+        // Start screen sprite as full-canvas background.
+        GameObject startScreenGo = new GameObject("StartScreen");
+        startScreenGo.transform.SetParent(startPanel.transform, false);
+        RectTransform startScreenRect = startScreenGo.AddComponent<RectTransform>();
+        startScreenRect.anchorMin = Vector2.zero;
+        startScreenRect.anchorMax = Vector2.one;
+        startScreenRect.anchoredPosition = Vector2.zero;
+        startScreenRect.sizeDelta = Vector2.zero;
+
+        Image startScreenImage = startScreenGo.AddComponent<Image>();
+        Sprite startScreenSprite = Resources.Load<Sprite>(Tuning.StartScreenSpriteName);
+        if (startScreenSprite != null)
+        {
+            startScreenImage.sprite = startScreenSprite;
+        }
+        else
+        {
+            // Fallback: solid cyan color if sprite not found.
+            startScreenImage.color = Color.cyan;
+        }
+        startScreenImage.raycastTarget = false;
+
+        // Narrative story text on the right half of the screen, inside a box.
+        GameObject storyGo = new GameObject("StoryText", typeof(RectTransform));
+        storyGo.transform.SetParent(startPanel.transform, false);
+        RectTransform storyRect = storyGo.GetComponent<RectTransform>();
+        storyRect.anchorMin = Tuning.StartStoryAnchorMin;
+        storyRect.anchorMax = Tuning.StartStoryAnchorMax;
+        storyRect.pivot = new Vector2(0.5f, 0.5f);
+        storyRect.anchoredPosition = Vector2.zero;
+        storyRect.sizeDelta = Vector2.zero;
+
+        Text storyText = storyGo.AddComponent<Text>();
+        storyText.text = Tuning.StartPanelNarrativeText;
+        storyText.fontSize = Tuning.StartPanelFontSize;
+        storyText.color = Tuning.StartTextColor;
+        storyText.alignment = TextAnchor.MiddleLeft;
+
+        // Dynamic Orbitron-Bold font.
+        Font orbitronFont = Resources.Load<Font>("Fonts/Orbitron-Bold");
+        if (orbitronFont != null)
+        {
+            storyText.font = orbitronFont;
+        }
+        else
+        {
+            storyText.font = Font.CreateDynamicFontFromOSFont("Arial", Tuning.StartPanelFontSize);
+        }
+
+        // "Play" button on the right, under the story text.
+        GameObject playGo = new GameObject("PlayButton", typeof(RectTransform));
+        playGo.transform.SetParent(startPanel.transform, false);
+        RectTransform playRect = playGo.GetComponent<RectTransform>();
+        playRect.anchorMin = new Vector2(0.75f, 0.33f);
+        playRect.anchorMax = new Vector2(0.75f, 0.33f);
+        playRect.pivot = new Vector2(0.5f, 0.5f);
+        playRect.anchoredPosition = Vector2.zero;
+        playRect.sizeDelta = new Vector2(400f, 90f);
+
+        Image playImage = playGo.AddComponent<Image>();
+        playImage.color = new Color(1f, 1f, 1f, 0.95f);
+
+        Button playButton = playGo.AddComponent<Button>();
+        playButton.targetGraphic = playImage;
+
+        GameObject playTextGo = new GameObject("ButtonText", typeof(Text));
+        playTextGo.transform.SetParent(playGo.transform, false);
+        Text playText = playTextGo.GetComponent<Text>();
+        playText.text = Tuning.StartButtonLabel;
+        playText.fontSize = Tuning.StartButtonFontSize;
+        playText.color = Color.black;
+        playText.alignment = TextAnchor.MiddleCenter;
+
+        // Dynamic Orbitron-Bold font for button.
+        Font buttonFont = Resources.Load<Font>("Fonts/Orbitron-Bold");
+        if (buttonFont != null)
+        {
+            playText.font = buttonFont;
+        }
+        else
+        {
+            playText.font = Font.CreateDynamicFontFromOSFont("Sans Serif", Tuning.StartButtonFontSize);
+        }
+
+        // Button click listener: hide start panel, enable drag input, start timer.
+        playButton.onClick.AddListener(OnStartPlay);
+    }
+
+    private Text CreateText(Transform parent, string name, Vector2 anchor, Vector2 pivot,
             Vector2 anchoredPosition, int fontSize, Color color, string text)
         {
             GameObject go = new GameObject(name);
