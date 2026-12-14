@@ -1,46 +1,44 @@
-# Lantern Hollow: Unity starter
+# Astro Station
 
-The starting point for the class "Vibe Coding a 2D Game with an AI Agent" (Unity edition).
-It is an empty Unity 6 project with one passing test. During the class the agent builds the game around it.
+A 2D drag-and-drop sorting puzzle made in Unity 6 for the course "Vibe Coding a 2D Game with an AI Agent" (final delivery W14).
 
-## Instructions
+An explosion in space scattered the inhabitants and their objects across the universe. Help the sorter robot bring them home: drag each of the 10 items (5 inhabitants + 5 objects) onto the planet that matches its style (Cyberpunk, Steampunk, Bioluminescent, Candy, Crystal).
 
-1. Install **Git** and **Unity Hub**, then install the editor **Unity 6000.6.10f1** from the Hub
-   (add the module for your computer if the Hub asks, nothing else is needed).
-2. Get the project: `git clone <URL of this repo>` into a folder whose path has no spaces or special letters.
-   (On Windows the folder must be on an NTFS drive, not a network or cloud-synced folder.)
-3. Open **Unity Hub > Add > Add project from disk** and pick the cloned folder.
-   If the Hub says the editor version is missing, install the version it names.
-   The first open imports everything and can take several minutes.
-4. When the Console (Window > General > Console) shows no red errors, open
-   **Window > General > Test Runner**, choose **EditMode**, and click **Run All**.
-   You should see **1 passed** (`SmokeTests / Tuning_Has_Sane_Gravity`).
-5. Do the **Unity MCP handout** (connects Cline to the editor). You do this once, at home.
+## How to play
+- Press **Play** on the start screen.
+- Drag the item in the center onto its home planet with the mouse.
+- Wrong planet: you lose 1 of your 3 lives.
+- **Win**: all 10 items sorted. **Lose**: 0 lives or the 60 s timer runs out.
+- Press **Play again** to restart.
 
-If steps 4 and 5 work, you are ready.
+## Run steps
+1. Install **Git** and **Unity Hub**, then install the editor **Unity 6000.6.7f1** from the Hub.
+2. `git clone [REPO URL]` into a folder whose path has no spaces or special letters (not a cloud-synced folder).
+3. Unity Hub > **Add > Add project from disk** and pick the cloned folder. The first import can take several minutes.
+4. Open **Assets/Scenes/Main.unity** and press **Play**.
+5. Packaged build (alternative): unzip `Build.zip` and run `AstroStation.exe`.
 
-## What is in the project
+## Tests
+Window > General > Test Runner > **EditMode** > **Run All**. Expected: 2 passed.
+- **Test that can fail**: `GameRestartTests` checks that restart resets lives to 3 and the item index to 0. Change `StartingLives` in `Assets/Scripts/Tuning.cs` from 3 to 4 and the test fails; set it back to 3 and it passes.
+- `CountdownTimerTests` is weak (see placeholders).
 
-| Path | What it is |
-|---|---|
-| `Assets/Scripts/Tuning.cs` | All game numbers (MoveSpeed 2.2, Gravity 18, JumpSpeed 5.88). Units and seconds, Y points up. |
-| `Assets/Scripts/LanternHollow.asmdef` | Puts the game code in its own assembly so the tests can see it. |
-| `Assets/Tests/EditMode/` | The smoke test and its assembly definition. EditMode tests run without pressing Play. |
-| `Assets/Scenes/Main.unity` | The level. Empty for now. |
-| `AGENTS.md` | The map the agent reads at the start of every task. You add one rule in Ex 2. |
+## Starting point
+**Your own game**, built on the class starter project (Lantern Hollow). I wrote my own prompts in the class format, following my game briefing: [LINK TO GAME BRIEFING].
 
-## Rules for git in Unity
+## System built with the coding agent
+The sorting game manager (`AstroStationGame.cs`), built with Cline.
+**Agent type: model-based reflex agent**, because it reacts to each drop with fixed condition-action rules but keeps an internal state (lives, remaining items, timer) to decide win or lose.
 
-- **Always commit the `.meta` files** together with their assets. Without them, scripts lose their connections.
-- Never commit `Library/`, `Temp/`, `Logs/` or `UserSettings/` (the `.gitignore` already keeps them out).
-- A GitHub check runs on every push and tells you if a `.meta` file is missing.
+## Tools
+- Coding: Cline in VS Code (model nvidia/nemotron-3.5-lightning-free), connected to Unity through the Coplay MCP.
+- Prompts: Gemini Notebook (NotebookLM) with the course slides and my briefing.
+- Images: Gemini (Nano Banana). All AI images, rejected ones included, are in `Assets_generated/`.
 
-## Troubleshooting
-
-| Symptom | Fix |
-|---|---|
-| "Open with a different version?" | Choose to install 6000.6.10f1. Do not upgrade the project to a newer editor in class. |
-| The Test Runner shows no tests | Check that `Assets/Tests/EditMode/LanternHollow.Tests.EditMode.asmdef` exists with its `.meta`, then wait for the compile to finish. |
-| Red errors in the Console right after cloning | Close Unity, delete the `Library/` folder, open the project again. |
-| Scripts show "Missing" on objects | A `.meta` file was not committed. Restore it from git: `git restore .` |
-| The project opens in Safe Mode | Read the first error in the dialog, fix it, then choose "Ignore" only if the Console is clean after. |
+## Placeholders and known limits
+- UI is built in code with Unity's legacy Text and plain white buttons (no custom UI art).
+- No sound, no music, no animations, one level only.
+- If the Orbitron font is not found, the text falls back to Arial.
+- Namespace and assembly names are still `LanternHollow`, from the class starter.
+- `CountdownTimerTests` only checks its own arithmetic: it stays green if its time limit is changed (checked with 5 instead of 60). I kept it and declare it here.
+- `GameRestartTests` tests `ResetGameState()` directly, not the whole Play again flow (panels, queue, sprites).
