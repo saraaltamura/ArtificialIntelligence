@@ -586,9 +586,7 @@ private CountdownTimer timer;
 
         private void OnPlayAgain()
         {
-            lives = Tuning.StartingLives;
-            currentIndex = 0;
-            gameOver = false;
+            ResetGameState();
             winPanel.SetActive(false);
             losePanel.SetActive(false);
             UpdateLivesUI();
