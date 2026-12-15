@@ -3,7 +3,6 @@ using System.Reflection;
 using LanternHollow;
 using NUnit.Framework;
 using UnityEngine;
-using System.Collections.Generic;
 
 namespace LanternHollow.Tests
 {
