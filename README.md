@@ -14,7 +14,7 @@ An explosion in space scattered the inhabitants and their objects across the uni
 
 ## Run steps
 1. Install **Git** and **Unity Hub**, then install the editor **Unity 6000.6.7f1** from the Hub.
-2. `git clone [REPO URL]` into a folder whose path has no spaces or special letters (not a cloud-synced folder).
+2. `git clone https://github.com/saraaltamura/ArtificialIntelligence.git` into a folder whose path has no spaces or special letters (not a cloud-synced folder).
 3. Unity Hub > **Add > Add project from disk** and pick the cloned folder. The first import can take several minutes.
 4. Open **Assets/Scenes/Main.unity** and press **Play**.
 5. Packaged build (alternative): unzip `Build.zip` and run `AstroStation.exe`.
@@ -25,7 +25,7 @@ Window > General > Test Runner > **EditMode** > **Run All**. Expected: 2 passed.
 - `CountdownTimerTests` is weak (see placeholders).
 
 ## Starting point
-**Your own game**, built on the class starter project (Lantern Hollow). I wrote my own prompts in the class format, following my game briefing: [LINK TO GAME BRIEFING].
+**Your own game**, built on the class starter project (Lantern Hollow). I wrote my own prompts in the class format, following my game briefing: [Game briefing folder (first assignment)](https://drive.google.com/drive/folders/1OnpjskWTs9llrbVlqXq3_U4MWOmMcbuV?usp=sharing).
 
 ## System built with the coding agent
 The sorting game manager (`AstroStationGame.cs`), built with Cline.
@@ -35,6 +35,7 @@ The sorting game manager (`AstroStationGame.cs`), built with Cline.
 - Coding: Cline in VS Code (model nvidia/nemotron-3.5-lightning-free), connected to Unity through the Coplay MCP.
 - Prompts: Gemini Notebook (NotebookLM) with the course slides and my briefing.
 - Images: Gemini (Nano Banana). All AI images, rejected ones included, are in `Assets_generated/`.
+- Tutor and debugging help: Claude (chat in AI_chat_log/AI(Claude)_chat_log.pdf)
 
 ## Placeholders and known limits
 - UI is built in code with Unity's legacy Text and plain white buttons (no custom UI art).
